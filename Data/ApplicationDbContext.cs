@@ -18,40 +18,19 @@ public class ApplicationDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // User configuration
         modelBuilder.Entity<User>(entity =>
         {
-            entity.ToTable("Users");
-            entity.HasKey(u => u.Id);
-
-            entity.Property(u => u.Username)
-                .IsRequired()
-                .HasMaxLength(100);
-
-            entity.Property(u => u.Email)
-                .IsRequired()
-                .HasMaxLength(200);
-
-            entity.Property(u => u.HashedPassword)
-                .IsRequired();
-
+            entity.Property(u => u.Username).HasMaxLength(100);
+            entity.Property(u => u.Email).HasMaxLength(200);
             entity.HasIndex(u => u.Username).IsUnique();
             entity.HasIndex(u => u.Email).IsUnique();
         });
 
-        // Lookup configuration
         modelBuilder.Entity<Lookup>(entity =>
         {
-            entity.ToTable("Lookups");
-            entity.HasKey(l => l.Id);
-
-            entity.Property(l => l.Name)
-                .IsRequired()
-                .HasMaxLength(100);
-
+            entity.Property(l => l.Name).HasMaxLength(100);
             entity.HasIndex(l => new { l.MajorCode, l.MinorCode }).IsUnique();
 
-            // Seed Task Status lookup values
             entity.HasData(
                 new Lookup { Id = 1, MajorCode = 1, MinorCode = 0, Name = "Task Status" },
                 new Lookup { Id = 2, MajorCode = 1, MinorCode = 1, Name = "Initiated" },
@@ -61,21 +40,10 @@ public class ApplicationDbContext : DbContext
             );
         });
 
-        // Task configuration
         modelBuilder.Entity<Models.Task>(entity =>
         {
-            entity.ToTable("Tasks");
-            entity.HasKey(t => t.Id);
-
-            entity.Property(t => t.Title)
-                .IsRequired()
-                .HasMaxLength(200);
-
-            entity.Property(t => t.Description)
-                .HasMaxLength(1000);
-
-            entity.Property(t => t.FromDate).IsRequired();
-            entity.Property(t => t.ToDate).IsRequired();
+            entity.Property(t => t.Title).HasMaxLength(200);
+            entity.Property(t => t.Description).HasMaxLength(1000);
 
             entity.HasOne(t => t.Status)
                 .WithMany(l => l.Tasks)

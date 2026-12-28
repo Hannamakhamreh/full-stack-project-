@@ -1,8 +1,5 @@
-using System.ComponentModel.DataAnnotations.Schema;
-
 namespace TaskManagement.API.Models;
 
-[Table("Tasks")]
 public class Task
 {
     public long Id { get; set; }
@@ -15,13 +12,9 @@ public class Task
 
     public DateTime ToDate { get; set; }
 
-    // Foreign key -> Lookups.Id
     public long StatusId { get; set; }
-
     public Lookup Status { get; set; } = null!;
 
-    // Foreign key -> Users.Id
     public long UserId { get; set; }
-
     public User User { get; set; } = null!;
 }

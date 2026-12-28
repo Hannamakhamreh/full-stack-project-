@@ -30,7 +30,6 @@ public class TasksController : ControllerBase
 
         var query = _context.Tasks
             .AsNoTracking()
-            .Include(t => t.Status)
             .Where(t => t.UserId == userId.Value);
 
         if (!string.IsNullOrWhiteSpace(criteria.Title))
@@ -46,17 +45,7 @@ public class TasksController : ControllerBase
 
         var tasks = await query
             .OrderByDescending(t => t.Id)
-            .Select(t => new TaskResponseDto
-            {
-                Id = t.Id,
-                Title = t.Title,
-                Description = t.Description,
-                FromDate = t.FromDate,
-                ToDate = t.ToDate,
-                StatusId = t.StatusId,
-                StatusName = t.Status.Name,
-                UserId = t.UserId
-            })
+            .Select(t => MapToResponseDto(t, t.Status.Name))
             .ToListAsync();
 
         return Ok(tasks);
@@ -103,29 +92,19 @@ public class TasksController : ControllerBase
             return BadRequest(new { message = "FromDate must be less than or equal to ToDate." });
         }
 
-        var status = await _context.Lookups
-            .AsNoTracking()
-            .FirstOrDefaultAsync(l => l.Id == dto.StatusId && l.MajorCode == 1 && l.MinorCode != 0);
-
-        if (status is null)
+        var statusName = await GetStatusNameAsync(dto.StatusId);
+        if (statusName is null)
         {
             return BadRequest(new { message = "Invalid StatusId." });
         }
 
-        var task = new TaskItem
-        {
-            Title = dto.Title.Trim(),
-            Description = dto.Description?.Trim(),
-            FromDate = dto.FromDate,
-            ToDate = dto.ToDate,
-            StatusId = dto.StatusId,
-            UserId = userId.Value
-        };
+        var task = new TaskItem { UserId = userId.Value };
+        SetTaskDetails(task, dto);
 
         _context.Tasks.Add(task);
         await _context.SaveChangesAsync();
 
-        var response = MapToResponseDto(task, status.Name);
+        var response = MapToResponseDto(task, statusName);
         return CreatedAtAction(nameof(GetById), new { id = task.Id }, response);
     }
 
@@ -154,24 +133,16 @@ public class TasksController : ControllerBase
             return BadRequest(new { message = "You do not have permission to update this task." });
         }
 
-        var status = await _context.Lookups
-            .AsNoTracking()
-            .FirstOrDefaultAsync(l => l.Id == dto.StatusId && l.MajorCode == 1 && l.MinorCode != 0);
-
-        if (status is null)
+        var statusName = await GetStatusNameAsync(dto.StatusId);
+        if (statusName is null)
         {
             return BadRequest(new { message = "Invalid StatusId." });
         }
 
-        task.Title = dto.Title.Trim();
-        task.Description = dto.Description?.Trim();
-        task.FromDate = dto.FromDate;
-        task.ToDate = dto.ToDate;
-        task.StatusId = dto.StatusId;
-
+        SetTaskDetails(task, dto);
         await _context.SaveChangesAsync();
 
-        return Ok(MapToResponseDto(task, status.Name));
+        return Ok(MapToResponseDto(task, statusName));
     }
 
     [HttpDelete("Delete/{id:long}")]
@@ -204,6 +175,24 @@ public class TasksController : ControllerBase
     {
         var userIdClaim = User.FindFirst("UserId")?.Value;
         return long.TryParse(userIdClaim, out var userId) ? userId : null;
+    }
+
+    private Task<string?> GetStatusNameAsync(long statusId)
+    {
+        // Minor code 0 identifies the category heading.
+        return _context.Lookups
+            .Where(l => l.Id == statusId && l.MajorCode == 1 && l.MinorCode != 0)
+            .Select(l => l.Name)
+            .FirstOrDefaultAsync();
+    }
+
+    private static void SetTaskDetails(TaskItem task, CreateTaskDto dto)
+    {
+        task.Title = dto.Title.Trim();
+        task.Description = dto.Description?.Trim();
+        task.FromDate = dto.FromDate;
+        task.ToDate = dto.ToDate;
+        task.StatusId = dto.StatusId;
     }
 
     private static TaskResponseDto MapToResponseDto(TaskItem task, string statusName)
