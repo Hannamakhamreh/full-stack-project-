@@ -1,0 +1,28 @@
+## .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+launchSettings.json.bak
+
+## Logs & temp
+*.log
+*.tmp
+
+## Rider / VS Code
+.idea/
+.vscode/
+
+# Local tools, settings and database files
+.tools/
+.env
+.env.*
+appsettings.Local.json
+*.mdf
+*.ldf
+*.bak
